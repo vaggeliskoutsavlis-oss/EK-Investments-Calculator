@@ -1,15 +1,18 @@
-import React, { useState, useMemo, useEffect, ChangeEvent, FormEvent } from 'react';
-import { 
-  Calculator, Building2, Users, Briefcase, Plane, FlaskConical, 
-  FileText, AlertTriangle, CheckCircle2, Euro, Lock, ArrowRight, 
-  TrendingUp, Download, ShieldCheck, Loader2, Send, RefreshCcw, 
-  Mail, Phone, User, ArrowLeft 
+import { useState, useMemo, useEffect } from 'react';
+import type { ChangeEvent, FormEvent, FC } from 'react';
+import {
+  Building2, Users, Briefcase, Plane, FlaskConical,
+  AlertTriangle, CheckCircle2, Euro, TrendingUp, Download,
+  ShieldCheck, Loader2, Send, RefreshCcw, ArrowLeft
 } from 'lucide-react';
 
 // Firebase Imports
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, User as FirebaseUser, Auth } from 'firebase/auth';
-import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, Firestore } from 'firebase/firestore';
+import { initializeApp, getApps } from 'firebase/app';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp } from 'firebase/firestore';
+import type { FirebaseApp } from 'firebase/app';
+import type { User as FirebaseUser, Auth } from 'firebase/auth';
+import type { Firestore, DocumentData } from 'firebase/firestore';
 
 // --- TYPES & INTERFACES ---
 
@@ -82,10 +85,10 @@ const EKLogo = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const App: React.FC = () => {
+const App: FC = () => {
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [view, setView] = useState<'calculator' | 'admin'>('calculator'); 
-  const [leads, setLeads] = useState<any[]>([]);
+  const [leads, setLeads] = useState<Array<DocumentData & { id: string }>>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [firebaseError, setFirebaseError] = useState<boolean>(!isFirebaseEnabled);
@@ -123,7 +126,10 @@ const App: React.FC = () => {
     const leadsRef = collection(db, 'artifacts', appId, 'public', 'data', 'leads');
     const q = query(leadsRef);
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const data: Array<DocumentData & { id: string }> = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...(doc.data() as DocumentData),
+      }));
       setLeads(data.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0)));
     }, () => setFirebaseError(true));
     return () => unsubscribe();
